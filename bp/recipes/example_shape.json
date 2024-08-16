@@ -2,7 +2,7 @@
     "format_version": "1.12",
     "minecraft:recipe_shaped": {
         "description": {
-            "identifier": "fingermaps_gadgets:mob_tracker_recipe"
+            "identifier": "yeggs_name:mob_tracker_recipe"
         },
         "tags": [
             "crafting_table"
@@ -24,7 +24,7 @@
             }
         },
         "result": {
-            "item": "fingermaps_gadgets:mob_tracker",
+            "item": "minecraft:copper_ingot",
             "count": 1
         }
     }

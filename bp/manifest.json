@@ -13,17 +13,27 @@
 			"type": "data",
 			"uuid": "2e1225f1-159b-4072-8aa5-2292f89e6e95",
 			"version": [1, 0, 0]
-		}
+		},
+		{
+			"type": "script",
+			"language": "javascript",
+			"uuid": "c29d239b-a210-4bb6-be55-133a1077ab0f",
+			"entry": "scripts/Main.js",
+			"version": [1, 0, 0]
+		  }
 	],
 	"dependencies": [
 		{
 			"uuid": "2e317702-a30f-45a9-a51b-9a59d3830879",
 			"version": [1, 0, 0]
-		}
-	],
-	"metadata": {
-		"generated_with": {
-			"blockbench_item_wizard": ["1.1.0"]
-		}
-	}
+		},
+		{
+		 "module_name": "@minecraft/server",
+		 "version": "1.11.0"
+		},
+		{
+		  "module_name": "@minecraft/server-ui",
+		  "version": "1.1.0"
+	   }
+	]
 }

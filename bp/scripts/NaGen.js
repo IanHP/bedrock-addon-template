@@ -1,8 +1,33 @@
-import {world, system} from '@minecraft/server';
+import {world, system, DimensionTypes} from '@minecraft/server';
 import * as nm from 'NaMath';
 
 // This holds more random functions that interact more directly with MC world
 // Not really just mathy stuff like the other is
+
+//LIST OF FEATURES:
+function fake5543() {
+    //- 23: Particle spawner 
+    spawn_particles(type, location, range, number)
+    
+    //- 101: Blocks in Area Counter
+    block_counter(start, end)
+
+    // - 163: Entity Flinger
+    fling_entity(entity, direction, ifTowards, power_xz, power_y)
+
+    // - 200: Rotation Sayer
+    rot_say_tick()
+
+    // - 230: Dprops loader, saver, and clearer
+    load_dp(entity, namespace)
+    save_dp(entity, namespace)
+    clear_dp(entity, namespace)
+
+    // - 373: get all / clear all (ents/players/dims)
+    get_all(data)
+    clear_all(data)
+
+}
 
 
 
@@ -343,7 +368,134 @@ function clear_dp(entity, namespace) {
 
 
 
+// == Get all entities / players / dims == \\
+
+export function get_all(data) {
+    
+    //dims
+    let dim_types = DimensionTypes.getAll();
+    let dims = [];
+    for(let i=0;i<dim_types.length;i++) {
+        let td = world.getDimension(dim_types[i].typeId);
+        dims.push(td);
+    }
+    data["dims"] = dims;
+
+    //players
+    let players = world.getAllPlayers();
+    data["players"] = players;
+
+    //entities
+    let entities = [];
+    for(let i=0;i<dims.length;i++) {
+        let dim = dims[i];
+        let dim_ents = dim.getEntities();
+        entities = entities.concat(dim_ents);
+    }
+    data["entities"] = entities;
+    
+    return data;
+}
+
+export function clear_all(data) {
+    delete data.dims;
+    delete data.players;
+    delete data.entities;
+
+    return data;
+}
+
+// == Get all entities / players / dims == \\
+
+
+
+
+
+
+// == Item Manager Object == \\
+
+
+export class inventory_manager {
+    //Perhaps add armor / mainhand / offhand func eventually?
+
+    constructor(player) {
+        this.inv_comp = player.getComponent("minecraft:inventory");
+        this.inventory = this.inv_comp.container;
+    }
+
+
+    all_items() {
+        //Returns list of every item
+
+        let all_items = [];
+        
+        for(let i=0; i<36; i++) {
+            let item = this.inventory.getSlot(i);
+            all_items.push(item);
+        }
+        return all_items;
+    }
+
+
+    item_count(item_type) {
+        //returns count of a specific item type
+        
+        let items = this.all_items();
+        let count = 0;
+        for(let i=0; i<items.length; i++) {
+            let item = items[i].getItem();
+            if(item != undefined) {
+                let item_id = items[i].typeId;
+
+                if(item_id == item_type) {
+                    count = count + 1;
+                }
+            }
+        }
+        return count;
+    }
+
+
+    item_clear(item_type, count) {
+        //clears a certain number of items of a certain type.
+        //Returns number of items cleared
+    }
+
+
+    item_give(item, count) {
+        //gives an item. Can either be basic item + count. or just item obj.
+        //Returns the item object
+    }
+
+
+    item_set(item, count, slot) {
+        //sets an item to a specific slot. Can either be basic item + count. or just item obj.
+        //Returns the set item object
+    }
+
+
+    item_get(slot) {
+        //Returns item object at the slot. undefined if nothing there.
+    }
+
+};
+
+
+// == Item Manager Object == \\
+
+
+
+
+
+
+
+
 export function test() {
+    
+    
+    
+    
+    
     /*let dim = world.getDimension("overworld");
     let players = dim.getPlayers()
 

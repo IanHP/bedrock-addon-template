@@ -18,13 +18,14 @@ function tick() {
     //Load data
     let data = ng.load_dp(world, "yeggs_name:")
 
+    //get all players / entities / dimensions
+    data = ng.get_all(data);
+
     //Main Code
     data = example(data);
 
-
-
-
     //Save data
+    data = ng.clear_all(data);
     ng.save_dp(world, "yeggs_name:", data)
 
     
