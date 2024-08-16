@@ -1,0 +1,19 @@
+{
+	"format_version": "1.17.41",
+	"minecraft:recipe_shapeless": {
+		"description": {
+			"identifier": "fingermaps_gadgets:shower_canister"
+		},
+		"tags": ["crafting_table"],
+		"ingredients": [
+			"minecraft:feather",
+			"fingermaps_gadgets:empty_canister"
+        ],
+		"unlock": [
+			{
+				"item": "fingermaps_gadgets:empty_canister"
+			}
+		],
+		"result": "fingermaps_gadgets:shower_canister"
+	}
+}

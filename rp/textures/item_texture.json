@@ -1,0 +1,12 @@
+{
+	"texture_data": {
+		"test_sword": {
+			"textures": "textures/items/test_sword.png"
+		},
+		"yeggs_name:example": {
+			"textures": "textures/yeggs/name/items/example"
+		}
+	},
+	"resource_pack_name": "Test RP",
+	"texture_name": "atlas.items"
+}

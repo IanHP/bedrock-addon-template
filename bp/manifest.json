@@ -1,0 +1,29 @@
+{
+	"format_version": 2,
+	"header": {
+		"name": "Template BP",
+		"description": "This is a template behavior pack",
+		"uuid": "d5df962c-e46a-44d1-8a1f-f5e0c11bdeec",
+		"version": [1, 0, 0],
+		"min_engine_version": [1, 20, 0]
+	},
+	"modules": [
+		{
+			"description": "This is a template behavior pack",
+			"type": "data",
+			"uuid": "2e1225f1-159b-4072-8aa5-2292f89e6e95",
+			"version": [1, 0, 0]
+		}
+	],
+	"dependencies": [
+		{
+			"uuid": "2e317702-a30f-45a9-a51b-9a59d3830879",
+			"version": [1, 0, 0]
+		}
+	],
+	"metadata": {
+		"generated_with": {
+			"blockbench_item_wizard": ["1.1.0"]
+		}
+	}
+}

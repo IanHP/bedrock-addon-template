@@ -1,0 +1,23 @@
+{
+	"format_version": 2,
+	"header": {
+		"name": "Template RP",
+		"description": "This is a template resource pack",
+		"uuid": "2e317702-a30f-45a9-a51b-9a59d3830879",
+		"version": [1, 0, 0],
+		"min_engine_version": [1, 21, 0]
+	},
+	"modules": [
+		{
+			"description": "This is a template resource pack",
+			"type": "resources",
+			"uuid": "1bfa44d6-817d-4710-9003-b01e895964aa",
+			"version": [1, 0, 0]
+		}
+	],
+	"metadata": {
+		"generated_with": {
+			"blockbench_item_wizard": ["1.1.0"]
+		}
+	}
+}

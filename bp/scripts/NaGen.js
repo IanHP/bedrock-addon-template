@@ -1,0 +1,393 @@
+import {world, system} from '@minecraft/server';
+import * as nm from 'NaMath';
+
+// This holds more random functions that interact more directly with MC world
+// Not really just mathy stuff like the other is
+
+
+
+export function objpr(obj) {
+    world.sendMessage(`${JSON.stringify(obj)}`);
+}
+
+
+
+// == Particle Spawner == \\
+
+export function spawn_particles(type, location, range, number) {
+    /* This will summon a random number of particles in a certain circular range
+
+    Argument:
+     - type: (1) string of a single particle (2) object that has [particle]:[frequency] setup. frequency must be a decimal and the sum must <= 1.
+     - location: xyz object that marks the center point
+     - range: how far it can go from center
+     - number: number of particles to spawn
+
+    Returns:
+     - Summons the 'number' of particle 'type' in 'range' around 'location'
+    */
+    
+    //reads through the object and gets 2 lists (1) all particle types (2) amount of the particle
+    let particles = [];
+    let rates = [];
+    
+    if(typeof type == "string") { //just one type 
+        particles.push(type);
+        rates.push(1.0);
+   
+    } else {
+        particles = Object.keys(type);        
+        for(let i=0; i<particles.length; i++) {
+            let particle = particles[i];
+            let rate = type[particle];
+
+            //check if data is good
+            if(typeof particle != "string") {
+                throw new Error("The parameters of the type object should be strings");
+            } if(typeof rate != "number") {
+                throw new Error("The values of the type object should be numbers");
+            } if (rate > 1) {
+                throw new Error("The values of the type object should be less then 1");
+            }
+            
+            //add data to lists
+            if(rates.length > 0) {
+                rate = rate + rates.at(-1);
+            }
+            rates.push(rate);
+        }
+    }
+
+    //Spawn Particles
+    let dim = world.getDimension("overworld");
+    for(let i = 0; i<number; i++) {
+
+        //find random x/z spot in 10 block
+        let rotation = {x:0,y:0};
+        rotation.x = (Math.random()*360) - 180;
+        rotation.y = (Math.random()*360) - 180;
+
+        range = (2 * range * Math.random()) - range;
+        let location_init = nm.abs_cart_from_polar_3D(rotation, location, range);
+        let rand = Math.random();
+
+        //Pick a random particle and spawn it
+        for(let j=0; j<particles.length; j++) {
+            let particle = particles[j];
+            let rate = rates[j];
+
+            if(rand<=rate) {
+                try {dim.spawnParticle(particle, location_init);} catch {}
+                break;
+            }
+        }
+    }
+}
+
+// == Particle Spawner == \\
+
+
+
+
+
+
+// == Blocks in Area Counter == \\
+
+export function block_counter(start, end) {
+    /* Will go from start to end, and return a string of each none air block.
+
+    Arguments:
+     - start: start coordiantes (xyz object). Includes
+     - end: end coordiantes (xyz object). Includes
+
+    Returns:
+     - list of block objects
+    */
+
+    //determine if xyz inc/dec b/w start and end
+    let inc = {};
+    let coords = ["x","y","z"];
+
+    for(let i=0; i<coords.length; i++) {
+        let coord = coords[i];
+        
+        if(end[coord]-start[coord] >= 0) {
+            inc[coord] = 1;
+        } else {
+            inc[coord] = -1;
+        }
+    }
+
+    //start counting
+    let dim = world.getDimension("overworld");
+    let blocks = [];
+    
+    for(let x=start.x; x<=end.x; x=x+inc.x) {
+        for(let y=start.y; y<=end.y; y=y+inc.y) {
+            for(let z=start.z; z<=end.z; z=z+inc.z) {
+                let block = dim.getBlock({x:x,y:y,z:z})
+
+                if(!block.isAir) {
+                    blocks.push(block);
+                }
+            }
+        }
+    }
+    return blocks;
+}
+
+// == Blocks in Area Counter == \\
+
+
+
+
+
+
+
+// == ENTITY FLINGER == \\
+
+export function fling_entity(entity, direction, ifTowards, power_xz, power_y) {
+    /* Will fling the entity in the opposite direction / direction of direction coords
+
+    Arguments:
+     - entity: entity being flung
+     - direction: the direction entity is being flung
+     - ifTowards: if entity is being flung towards or away from direction coords
+     - power_xz: power in plane dimension
+     - power_y: power in up dimension
+
+    Returns:
+     - Flings entity
+    */
+
+    let location = entity.location;
+    let disp = {};
+
+    if(ifTowards) {
+        disp = nm.disp_cart_points_2D(location, direction, true);
+    } else {
+        disp = nm.disp_cart_points_2D(direction, location, true);
+    }
+
+    entity.applyKnockback(disp.x, disp.z, power_xz, power_y);
+}
+
+// == ENTITY FLINGER == \\
+
+
+
+
+
+
+
+// == ROTATION SAYER == \\
+
+export function rot_say_tick() {
+    let dim = world.getDimension("overworld");
+    let players = dim.getPlayers({"tags":["get_rot"]});
+
+    for(let i=0; i<players.length; i++) {
+        let player = players[i];
+
+        let rot = player.getRotation()
+        objpr(rot);
+
+    }
+}
+
+// == ROTATION SAYER == \\
+
+
+
+
+
+
+
+// == Dprops Saver == \\
+
+function list_load(prop_name, prop_data, data) {
+    let list_data = prop_name.split("."); //splits into a list based on '.'
+    let list_name = list_data[1];
+
+    if (typeof data[list_name] === "undefined") { //List has not yet been created, then creates it
+        data[list_name] = []; //Out here to make sure that even if the list has nothing in it, it is created.
+    }
+    
+    if (list_data.length > 2) { //This means it is an index
+        let list_index = list_data[2]
+        
+        let extend_num = list_index - data[list_name].length - 1;
+        if ( extend_num > 0 ) { //If list is not long enough, extend
+            for (let j = 0; j < extend_num; j++) {
+                data[list_name].push(0);
+            }
+        }
+
+        //Finally sets the list to the data
+        data[list_name][list_index] = prop_data;
+
+
+    } else {} //This means it is the definer. Does nothing here.
+    
+    return data;
+}
+
+
+
+
+export function load_dp(entity, namespace) {
+    /*Loads in dynamic properties data into easy to use data
+
+    Arguments
+     - Entity: entity (or world) that has the dprops
+     - namespace: namespace of the behavior pack + entity (if it is an entity)
+
+    Returns
+     - data: an object that holds all the dprops and its values
+    */
+
+    let data = {}
+    
+    //Get each dynamic property
+    let prop_name_list = entity.getDynamicPropertyIds();
+
+
+    //Get data stored in each dprop
+    for (let i = 0; i < prop_name_list.length; i++) {
+        let prop_name = prop_name_list[i];
+        let prop_data = entity.getDynamicProperty(prop_name);
+
+        if(prop_name.startsWith(namespace)) {
+            prop_name = prop_name.replace(namespace, '');
+            
+            if (prop_name.startsWith("l.")) { //list
+                data = list_load(prop_name, prop_data, data)
+
+            } else { //normal data type
+                data[prop_name] = prop_data;
+            }
+        }
+        
+    }
+    return data
+}
+
+
+
+
+
+export function save_dp(entity, namespace, data) {
+    /* Takes in data, and save it as a dynamic properties of entity / world
+
+    data: an object with all data you want to be stored inside. Can work with:
+     - Set properties to (1) ints (2) strings (3) floats (4) lists
+
+    */
+    
+    //Clears data
+    clear_dp(entity, namespace);
+    
+    //Reads through data and gets each property, and what is stored in it
+    let prop_name_list = []
+    let prop_data_list = []
+    
+    for (var data_subunit in data) {
+        if (Object.prototype.hasOwnProperty.call(data, data_subunit)) {
+            prop_name_list.push(data_subunit);
+            prop_data_list.push(data[data_subunit]);
+        }
+    }   
+    
+    //set data
+    for (let i = 0; i < prop_name_list.length; i++) {
+        let prop_name = prop_name_list[i];
+        let prop_data = prop_data_list[i];
+
+        if (Array.isArray(prop_data)) { //If it is a list
+            //Create the list "name" Setup: l.[name] = [length]. Means empty lists are possible.
+            entity.setDynamicProperty(`${namespace}l.${prop_name}`,`${prop_data.length}`);           
+            
+            //For each data make an entry Setup: l.[name].[index] = [value]
+            for (let j = 0; j < prop_data.length; j++) {
+                entity.setDynamicProperty(`${namespace}l.${prop_name}.${j}`,prop_data[j]);
+            }
+        } else { //If normal data type
+            entity.setDynamicProperty(`${namespace}${prop_name}`, prop_data);
+        }
+    }
+}
+
+
+function clear_dp(entity, namespace) {
+    /* Clears all dprops saved in entity / world
+    */
+    
+    let prop_name_list = entity.getDynamicPropertyIds();
+
+    for (let i = 0; i < prop_name_list.length; i++) {
+        let prop_name = prop_name_list[i];
+
+        if(prop_name.startsWith(namespace)) {
+            entity.setDynamicProperty(prop_name, undefined);
+        }
+    }
+
+}
+
+// == Dprops Saver == \\
+
+
+
+
+
+
+
+
+export function test() {
+    /*let dim = world.getDimension("overworld");
+    let players = dim.getPlayers()
+
+    for(let i=0; i<players.length; i++) {
+        let player = players[i];
+
+        let edat = load_dp(world,"test");
+
+        edat["test"] = 1;
+        edat["theList"] = [1];
+
+        let dprops = world.getDynamicPropertyIds();
+
+        save_dp(world, "test", edat)
+    }*/
+
+    
+    
+    //rot_say_tick()
+    
+    
+    /*let dim = world.getDimension("overworld");
+    let players = dim.getEntities({"type":"minecraft:sheep"});
+
+    for(let i=0; i<players.length; i++) {
+        let player = players[i];
+        fling_entity(player, {x:16, y:-57, z:-7}, true, 1, 0.1);
+    }*/
+
+    
+    /*for(let i=0; i<players.length; i++) {
+        let player = players[i];
+        
+        spawn_particles({"minecraft:snowflake_particle":0.1,"minecraft:falling_dust_gravel_particle":0.7}, player.location, 2, 1);
+    }*/
+
+
+    /*let blocks = block_counter({x:14,y:-60,z:25},{x:19,y:-58,z:29});
+    for(let i=0; i<blocks.length; i++) {
+        blocks[i].setType("minecraft:gold_block");
+    }
+    objpr(blocks);*/
+}
+
+
+
+

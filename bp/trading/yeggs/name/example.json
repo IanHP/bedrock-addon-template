@@ -1,0 +1,22 @@
+{
+    "tiers": [
+      {
+        "groups": [
+          {
+            "num_to_select": 8,
+            "trades": [
+              { "max_uses": 2, "wants": [ { "item": "minecraft:emerald", "quantity": { "min": 3, "max": 7 } } ], "gives": [ { "item": "fingermaps_gadgets:grappling_hook" } ] },
+              { "max_uses": 2, "wants": [ { "item": "minecraft:emerald", "quantity": { "min": 3, "max": 7 } } ], "gives": [ { "item": "fingermaps_gadgets:helicopter_pack" } ] },
+              { "max_uses": 2, "wants": [ { "item": "minecraft:emerald", "quantity": { "min": 3, "max": 7 } } ], "gives": [ { "item": "fingermaps_gadgets:mob_tracker" } ] },
+              { "max_uses": 2, "wants": [ { "item": "minecraft:emerald", "quantity": { "min": 3, "max": 7 } } ], "gives": [ { "item": "fingermaps_gadgets:mob_trap" } ] },
+              { "max_uses": 2, "wants": [ { "item": "minecraft:emerald", "quantity": { "min": 3, "max": 7 } } ], "gives": [ { "item": "fingermaps_gadgets:rocket_skates" } ] },
+              { "max_uses": 2, "wants": [ { "item": "minecraft:emerald", "quantity": { "min": 3, "max": 7 } } ], "gives": [ { "item": "fingermaps_gadgets:spring_pants" } ] },
+              { "max_uses": 2, "wants": [ { "item": "minecraft:emerald", "quantity": { "min": 3, "max": 7 } } ], "gives": [ { "item": "fingermaps_gadgets:steam_drill" } ] },
+              { "max_uses": 2, "wants": [ { "item": "minecraft:emerald", "quantity": { "min": 3, "max": 7 } } ], "gives": [ { "item": "fingermaps_gadgets:telehat" } ] }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+  
