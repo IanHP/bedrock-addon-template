@@ -8,8 +8,11 @@ world.afterEvents.itemUse.subscribe((item) => {
     let player = item.source;
     let item_stack = item.itemStack;
 
-    if (item_stack.typeId === "yeggs_name:item") {
+    if (item_stack.typeId === "minecraft:fishing_rod") {
         world.sendMessage("used");
+        let inv = new ng.inventory_manager(player);
+        inv.item_give("minecraft:oak_planks", 17);
+
     }
 });
 
@@ -39,11 +42,13 @@ export function example(data) {
         
         if(id == "minecraft:iron_helmet") {  
             world.sendMessage("hello!")
+            let inv = new ng.inventory_manager(player);
+            inv.item_give("minecraft:oak_planks", 17);
+
         }
 
 
         //see inventory
-        let inv = new ng.inventory_manager(player);
     }
 
 

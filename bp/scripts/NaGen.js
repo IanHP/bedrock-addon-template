@@ -1,4 +1,4 @@
-import {world, system, DimensionTypes} from '@minecraft/server';
+import {world, system, DimensionTypes, ItemStack} from '@minecraft/server';
 import * as nm from 'NaMath';
 
 // This holds more random functions that interact more directly with MC world
@@ -26,6 +26,11 @@ function fake5543() {
     // - 373: get all / clear all (ents/players/dims)
     get_all(data)
     clear_all(data)
+
+    // - 421: item manager object
+    let test = new inventory_manager(player)
+    setup_itemstack(item, count)
+
 
 }
 
@@ -421,6 +426,7 @@ export class inventory_manager {
     constructor(player) {
         this.inv_comp = player.getComponent("minecraft:inventory");
         this.inventory = this.inv_comp.container;
+        this.player = player;
     }
 
 
@@ -431,7 +437,14 @@ export class inventory_manager {
         
         for(let i=0; i<36; i++) {
             let item = this.inventory.getSlot(i);
-            all_items.push(item);
+            
+            let test = item.getItem();
+            if(test == undefined) {
+                all_items.push(null);
+            } else {
+                all_items.push(item);
+            }
+
         }
         return all_items;
     }
@@ -456,29 +469,104 @@ export class inventory_manager {
     }
 
 
-    item_clear(item_type, count) {
+    item_clear(item_type, count = -1) {
         //clears a certain number of items of a certain type.
         //Returns number of items cleared
+
+        //Gets list of all slots
+        let item_list = this.all_items();
+
+        //go through and find items of the correct type
+        let clear_count = 0;
+
+        for(let i=0; i<item_list.length; i++) {
+            let item = item_list[i];
+
+            if(item != null) { //Is item
+                if(item.typeId == item_type) { //Is right item
+                    if(item.amount <= (count - clear_count) || count == -1) { //If there is less of this item then full clear amount
+                        clear_count = clear_count + item.amount;
+                        this.item_set(i, undefined);
+                    } else {
+                        let ri = item.getItem()
+                        ri.amount = ri.amount - (count - clear_count);
+                        this.item_set(i, ri);
+                        clear_count = count;
+                    }
+
+                    if(clear_count == count) {
+                        break;
+                    }
+                }
+            }
+        }
+        return clear_count;
     }
 
 
     item_give(item, count) {
         //gives an item. Can either be basic item + count. or just item obj.
-        //Returns the item object
+
+        let itst = {};
+        
+        if(typeof item == "object" || item == undefined) {
+            itst = item;
+        } else {
+            itst = setup_itemstack(item, count)
+        }
+        
+        let retit = this.inventory.addItem(itst);
+        
+        if(retit != undefined) {
+            let dim = this.player.dimension;
+            dim.spawnItem(retit, this.player.location);
+        }
+
     }
 
 
-    item_set(item, count, slot) {
+    item_set(slot, item, count) {
         //sets an item to a specific slot. Can either be basic item + count. or just item obj.
         //Returns the set item object
+
+        let itst = {};
+        
+        if(typeof item == "object" || item == undefined) {
+            itst = item;
+            this.inventory.setItem(slot, itst)
+        } else {
+            let itst = setup_itemstack(item, count)
+            this.inventory.setItem(slot, itst) 
+        }
+
+        return itst;
     }
+
 
 
     item_get(slot) {
         //Returns item object at the slot. undefined if nothing there.
+
+        let item = this.inventory.getSlot(slot);
+        
+        let fi = item.getItem();
+        if(fi == undefined) {
+            return undefined
+        } else {
+            return item;
+        }
     }
 
 };
+
+
+
+export function setup_itemstack(item, count) {
+    //Will take in an item type and count and create itemstack class
+    
+    let itst = new ItemStack(item, count);
+    return itst;
+}
 
 
 // == Item Manager Object == \\
