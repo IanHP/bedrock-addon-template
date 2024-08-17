@@ -11,7 +11,8 @@ world.afterEvents.itemUse.subscribe((item) => {
     if (item_stack.typeId === "minecraft:fishing_rod") {
         world.sendMessage("used");
         let inv = new ng.inventory_manager(player);
-        inv.item_give("minecraft:oak_planks", 17);
+        let n = ng.block_fill({x:4,y:85,z:-59},{x:6,y:87,z:-57},undefined,"minecraft:diamond_block")
+        ng.objpr(n);
 
     }
 });
@@ -41,9 +42,9 @@ export function example(data) {
         }
         
         if(id == "minecraft:iron_helmet") {  
-            world.sendMessage("hello!")
+            //world.sendMessage("hello!")
             let inv = new ng.inventory_manager(player);
-            inv.item_give("minecraft:oak_planks", 17);
+            //inv.item_give("minecraft:oak_planks", 17);
 
         }
 

@@ -6,29 +6,37 @@ import * as nm from 'NaMath';
 
 //LIST OF FEATURES:
 function fake5543() {
-    //- 23: Particle spawner 
+    //Particle spawner 
     spawn_particles(type, location, range, number)
     
-    //- 101: Blocks in Area Counter
-    block_counter(start, end)
+    //Blocks in Area Counter
+    blocks_count(start, end, type=undefined, dimension=undefined)
+    blocks_fill(start, end, type=undefined, dimension=undefined)
 
-    // - 163: Entity Flinger
+
+    //Entity Flinger
     fling_entity(entity, direction, ifTowards, power_xz, power_y)
 
-    // - 200: Rotation Sayer
+    //Rotation Sayer
     rot_say_tick()
 
-    // - 230: Dprops loader, saver, and clearer
+    //Dprops loader, saver, and clearer
     load_dp(entity, namespace)
     save_dp(entity, namespace)
     clear_dp(entity, namespace)
 
-    // - 373: get all / clear all (ents/players/dims)
+    //get all / clear all (ents/players/dims)
     get_all(data)
     clear_all(data)
 
-    // - 421: item manager object
+    //item manager object
     let test = new inventory_manager(player)
+    test.all_items()
+    test.item_count(item_type)
+    test.item_clear(item_type, count = -1)
+    test.item_give(item, count)
+    test.item_set(slot, item, count)
+    test.item_get(slot)
     setup_itemstack(item, count)
 
 
@@ -38,6 +46,9 @@ function fake5543() {
 
 export function objpr(obj) {
     world.sendMessage(`${JSON.stringify(obj)}`);
+}
+export function numpr(num) {
+    world.sendMessage(`${num.toString()}`);
 }
 
 
@@ -123,12 +134,14 @@ export function spawn_particles(type, location, range, number) {
 
 // == Blocks in Area Counter == \\
 
-export function block_counter(start, end) {
+export function blocks_count(start, end, type=undefined, dimension=undefined) {
     /* Will go from start to end, and return a string of each none air block.
 
     Arguments:
      - start: start coordiantes (xyz object). Includes
      - end: end coordiantes (xyz object). Includes
+     - type: what block types will be counted 
+     - dimension: where blocks are being placed
 
     Returns:
      - list of block objects
@@ -149,17 +162,78 @@ export function block_counter(start, end) {
     }
 
     //start counting
-    let dim = world.getDimension("overworld");
+    if(dimension==undefined) {
+        dimension = world.getDimension("overworld");
+    }
+    
     let blocks = [];
     
     for(let x=start.x; x<=end.x; x=x+inc.x) {
         for(let y=start.y; y<=end.y; y=y+inc.y) {
             for(let z=start.z; z<=end.z; z=z+inc.z) {
-                let block = dim.getBlock({x:x,y:y,z:z})
+                let block = dimension.getBlock({x:x,y:y,z:z})
 
-                if(!block.isAir) {
-                    blocks.push(block);
+                if(type==undefined) {
+                    if(!block.isAir) {
+                        blocks.push(block);
+                    }
+                } else if(typeof type == "string"){
+                    if(block.typeId == type) {
+                        blocks.push(block); 
+                    }
+                } else {
+                    if(type.includes(block.typeId)) {
+                        blocks.push(block); 
+                    }   
                 }
+            }
+        }
+    }
+    return blocks;
+}
+
+
+
+export function blocks_fill(start, end, type=undefined, dimension=undefined) {
+    /* Will go from start to end, and fill everything with block type
+    If undefined, it will replace with air
+
+    Arguments:
+     - start: start coordiantes (xyz object). Includes
+     - end: end coordiantes (xyz object). Includes
+     - type: block type placed. undefined=air
+     - dimension: where blocks are being placed
+    */
+
+    //determine if xyz inc/dec b/w start and end
+    let inc = {};
+    let coords = ["x","y","z"];
+
+    for(let i=0; i<coords.length; i++) {
+        let coord = coords[i];
+        
+        if(end[coord]-start[coord] >= 0) {
+            inc[coord] = 1;
+        } else {
+            inc[coord] = -1;
+        }
+    }
+
+    //start counting
+    if(dimension==undefined) {
+        dimension = world.getDimension("overworld");
+    } 
+    
+    let blocks = [];
+
+    if(type==undefined) {
+        type="minecraft:air"
+    }
+    
+    for(let x=start.x; x<=end.x; x=x+inc.x) {
+        for(let y=start.y; y<=end.y; y=y+inc.y) {
+            for(let z=start.z; z<=end.z; z=z+inc.z) {
+                dimension.setBlockType({x:x,y:y,z:z}, type);
             }
         }
     }
@@ -376,6 +450,14 @@ function clear_dp(entity, namespace) {
 // == Get all entities / players / dims == \\
 
 export function get_all(data) {
+    /* Will create a list of entities / players / dims in data
+
+    Arguments:
+     - data
+
+    Returns:
+     - data with .dims, .players, .entities
+    */
     
     //dims
     let dim_types = DimensionTypes.getAll();
@@ -421,18 +503,32 @@ export function clear_all(data) {
 
 
 export class inventory_manager {
-    //Perhaps add armor / mainhand / offhand func eventually?
 
     constructor(player) {
+        /* Creates inventory manager object that allows you to interact easily with
+        items in player inventory
+
+        Arguments:
+         - player: player you want to interact with
+
+        Returns:
+        - inventory manager object (ex: let inv_man = new inventory_manager(player))
+        */
         this.inv_comp = player.getComponent("minecraft:inventory");
+        this.equip_comp = player.getComponent("minecraft:equippable");
         this.inventory = this.inv_comp.container;
         this.player = player;
     }
 
 
     all_items() {
-        //Returns list of every item
+        /* Returns list of every item in inventory (include armor, offhand, mainhand)
 
+        Returns:
+        - list of everything. Index refers to when in inventory (look at inv.png).
+        This gives 'InventorySlot' object, so to get actual item still need to do .getItem().
+        Gives null if there is no item
+        */
         let all_items = [];
         
         for(let i=0; i<36; i++) {
@@ -444,18 +540,35 @@ export class inventory_manager {
             } else {
                 all_items.push(item);
             }
-
         }
+
+        let equip_list = ["Offhand","Feet","Legs","Chest","Head","Mainhand"]
+        for(let i=0;i<equip_list.length;i++) {
+            let item = this.equip_comp.getEquipmentSlot(equip_list[i]);
+            let test = item.getItem();
+            if(test == undefined) {
+                all_items.push(null);
+            } else {
+                all_items.push(item);
+            }
+        }
+
+
         return all_items;
     }
 
 
     item_count(item_type) {
-        //returns count of a specific item type
-        
+        /* Returns list of every item in inventory (include armor, offhand, mainhand)
+
+        Returns:
+        - list of everything. Index refers to when in inventory (look at inv.png).
+        This gives 'InventorySlot' object, so to get actual item still need to do .getItem().
+        Gives null if there is no item
+        */        
         let items = this.all_items();
         let count = 0;
-        for(let i=0; i<items.length; i++) {
+        for(let i=0; i<(items.length-1); i++) {
             let item = items[i].getItem();
             if(item != undefined) {
                 let item_id = items[i].typeId;
@@ -470,8 +583,16 @@ export class inventory_manager {
 
 
     item_clear(item_type, count = -1) {
-        //clears a certain number of items of a certain type.
-        //Returns number of items cleared
+        /* clears a certain number of items of a certain type.
+        
+        Arguments:
+         - item type: string of item ID. What will be cleared
+         - count: how much will be cleared. -1 means all
+        
+        Returns:
+        - number of items cleared
+        */
+    
 
         //Gets list of all slots
         let item_list = this.all_items();
@@ -479,7 +600,7 @@ export class inventory_manager {
         //go through and find items of the correct type
         let clear_count = 0;
 
-        for(let i=0; i<item_list.length; i++) {
+        for(let i=0; i<(item_list.length-1); i++) {
             let item = item_list[i];
 
             if(item != null) { //Is item
@@ -505,7 +626,13 @@ export class inventory_manager {
 
 
     item_give(item, count) {
-        //gives an item. Can either be basic item + count. or just item obj.
+        /* gives an item. Can either be basic item + count. or just item obj.
+        
+        Arguments:
+         - item: string of item ID. What will be cleared OR item object
+         - count: amount of item given. Irrelevent if item object given
+        */
+        
 
         let itst = {};
         
@@ -526,17 +653,39 @@ export class inventory_manager {
 
 
     item_set(slot, item, count) {
-        //sets an item to a specific slot. Can either be basic item + count. or just item obj.
-        //Returns the set item object
+        /* sets an item to a specific slot. Can either be basic item + count. or just item obj.
+        
+        Arguments:
+         - slot: where item will be placed. Look at inv.png
+         - item: string of item ID. What will be cleared OR item object
+         - count: amount of item given. Irrelevent if item object given
+
+        Returns:
+         - Item object that is placed
+        */
 
         let itst = {};
         
         if(typeof item == "object" || item == undefined) {
             itst = item;
-            this.inventory.setItem(slot, itst)
         } else {
-            let itst = setup_itemstack(item, count)
-            this.inventory.setItem(slot, itst) 
+            itst = setup_itemstack(item, count)
+        }
+        
+        if(slot>=0 && slot <36) {
+            this.inventory.setItem(slot, itst);
+        } else if(slot==36) {
+            this.equip_comp.setEquipment("Offhand",itst)
+        } else if(slot==37) {
+            this.equip_comp.setEquipment("Feet",itst)
+        } else if(slot==38) {
+            this.equip_comp.setEquipment("Legs",itst)
+        } else if(slot==39) {
+            this.equip_comp.setEquipment("Chest",itst)
+        } else if(slot==40) {
+            this.equip_comp.setEquipment("Head",itst)
+        } else if(slot==41) {
+            this.equip_comp.setEquipment("Mainhand",itst)
         }
 
         return itst;
@@ -545,10 +694,32 @@ export class inventory_manager {
 
 
     item_get(slot) {
-        //Returns item object at the slot. undefined if nothing there.
-
-        let item = this.inventory.getSlot(slot);
+        /* Returns item object at the slot. undefined if nothing there.
         
+        Arguments:
+         - slot: where item will be placed. Look at inv.png
+
+        Returns:
+         - Item object at that location. Undefined if nothing
+        */
+
+        let item = {}
+        if(slot>=0 && slot <36) {
+            item = this.inventory.getSlot(slot);   
+        } else if(slot==36) {
+            item = this.equip_comp.getEquipment("Offhand")
+        } else if(slot==37) {
+            item = this.equip_comp.setEquipment("Feet")
+        } else if(slot==38) {
+            item = this.equip_comp.setEquipment("Legs")
+        } else if(slot==39) {
+            item = this.equip_comp.setEquipment("Chest")
+        } else if(slot==40) {
+            item = this.equip_comp.setEquipment("Head")
+        } else if(slot==41) {
+            item = this.equip_comp.setEquipment("Mainhand")
+        }
+
         let fi = item.getItem();
         if(fi == undefined) {
             return undefined
@@ -556,9 +727,7 @@ export class inventory_manager {
             return item;
         }
     }
-
 };
-
 
 
 export function setup_itemstack(item, count) {
